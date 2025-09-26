@@ -1,0 +1,80 @@
+%this is a Matlab code for computing the one-dimensional
+%convection-diffusion problem
+% 参数设置
+L = 1;                % 域长度
+N = 15;                % 离散点数（可修改）
+Gamma = 0.1;          % 扩散系数
+rho = 1.0;            % 密度
+u = 2.5;              % 对流速度（可调整）
+
+% 边界条件
+phi_left = 1;         % 左边界值
+phi_right = 0;        % 右边界值
+
+% 自动生成网格：第一个点距离左边界Δx/2，最后一个点距离右边界Δx/2
+dx = L / (N);         % 基础步长
+x = (dx/2) : dx : (L - dx/2);   % 生成N个点
+
+% 初始化系数矩阵和源项
+A = zeros(N, N);
+b = zeros(N, 1);
+
+% 左边界点（i = 1）
+aW = 2*Gamma / dx + rho * u;
+aE = Gamma /dx ;
+aP = - rho * u-3*Gamma / dx;
+A(1, 1) = aP;
+A(1, 2) = aE;
+b(1) = -aW * phi_left;
+
+% 中间点（i = 2 到 N-1）
+for i = 2:N-1
+    aW = Gamma / dx +  rho * u;
+    aE = Gamma / dx;
+    aP = -2*Gamma / dx-rho * u;
+    A(i, i-1) = aW;
+    A(i, i) = aP;
+    A(i, i+1) = aE;
+    b(i) = 0;
+end
+
+% 右边界点（i = N）
+aW = Gamma /dx + rho * u;
+aE = 2*Gamma / dx - rho * u;
+aP = -3*Gamma / dx;
+A(N, N-1) = aW;
+A(N, N) = aP;
+b(N) = -aE * phi_right;
+
+% 求解线性方程组 A * phi = b
+phi = A \ b;
+
+% 显示结果
+disp('数值解 phi(x)：');
+fprintf('    x         phi(x)\n');
+fprintf('-----------------------\n');
+for i = 1:N
+    fprintf('%8.4f   %8.4f\n', x(i), phi(i));
+end
+
+% 计算解析解
+Pe = rho * u / Gamma;  % Péclet 数
+x_analytical = linspace(0, L, 100);  % 100 个点用于绘图
+phi_analytical = (exp(Pe)-exp(Pe * x_analytical) ) ./ (exp(Pe) - 1);
+
+
+% 绘图（只显示点，不连线）
+figure;
+plot(x, phi, 'ro', 'MarkerSize', 8, 'DisplayName', 'NUMERICAL');
+xlabel('x');
+ylabel('\phi(x)');
+title('一维对流扩散方程数值解（有限体积法）');
+grid on;
+xlim([0 1]);
+ylim([-0.2 1.5]);
+legend show;
+
+% 在原图上添加解析解曲线
+hold on;
+plot(x_analytical, phi_analytical, 'k-', 'LineWidth', 1.5, 'DisplayName', 'Analytical');
+hold off;
